@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>LearnIn WebSocket Chat Tester</title>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 30px auto; background: #f8fafc; }
+        .box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        input { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+        button { padding: 10px 15px; background: #2563eb; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 5px; }
+        #chatBox { height: 250px; overflow-y: auto; border: 1px solid #cbd5e1; padding: 10px; margin: 15px 0; background: #f1f5f9; border-radius: 6px; }
+        .msg { margin-bottom: 8px; padding: 8px; background: white; border-radius: 6px; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h2>Test Real-Time Chat LearnIn</h2>
+    <label>Email Saya (Sender):</label>
+    <input type="text" id="sender" value="ortu@learnin.com">
+
+    <label>Email Lawan Bicara (Receiver):</label>
+    <input type="text" id="receiver" value="guru@learnin.com">
+
+    <button onclick="connect()">1. Connect & Load History</button>
+    <span id="status" style="margin-left:10px; font-weight:bold; color:red;">Disconnected</span>
+
+    <div id="chatBox"></div>
+
+    <input type="text" id="messageInput" placeholder="Ketik pesan di sini...">
+    <button onclick="sendMessage()">2. Kirim Pesan</button>
+</div>
+
+<script>
+    let stompClient = null;
+
+    function showMessage(msg) {
+        const chatBox = document.getElementById("chatBox");
+        chatBox.innerHTML += `<div class="msg"><b>${msg.senderEmail}:</b> ${msg.content} <br><small style="color:gray">${msg.timestamp || ''}</small></div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function connect() {
+        const sender = document.getElementById("sender").value;
+        const receiver = document.getElementById("receiver").value;
+
+        // 1. Ambil riwayat chat dari PostgreSQL (REST API)
+        document.getElementById("chatBox").innerHTML = "";
+        const res = await fetch(`http://localhost:8080/api/chat/history?user1=${sender}&user2=${receiver}`);
+        const history = await res.json();
+        history.forEach(showMessage);
+
+        // 2. Hubungkan WebSocket STOMP
+        stompClient = new StompJs.Client({
+            brokerURL: "ws://localhost:8080/ws-chat",
+            onConnect: () => {
+                document.getElementById("status").innerText = "Connected!";
+                document.getElementById("status").style.color = "green";
+
+                // Dengarkan pesan masuk khusus untuk email saya
+                stompClient.subscribe(`/topic/messages/${sender}`, (frame) => {
+                    const receivedMsg = JSON.parse(frame.body);
+                    showMessage(receivedMsg);
+                });
+            }
+        });
+        stompClient.activate();
+    }
+
+    function sendMessage() {
+        const sender = document.getElementById("sender").value;
+        const receiver = document.getElementById("receiver").value;
+        const content = document.getElementById("messageInput").value;
+
+        if (stompClient && stompClient.connected && content.trim() !== "") {
+            stompClient.publish({
+                destination: "/app/chat.send",
+                body: JSON.stringify({
+                    senderEmail: sender,
+                    receiverEmail: receiver,
+                    content: content
+                })
+            });
+            document.getElementById("messageInput").value = "";
+        }
+    }
+</script>
+</body>
+</html>
