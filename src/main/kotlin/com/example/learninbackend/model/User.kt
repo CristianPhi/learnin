@@ -22,6 +22,10 @@ data class User(
     val password: String = "",
 
     @Column(nullable = false)
-    val role: String = "PARENT"
+    val role: String = "PARENT",
+
+    val bio: String? = null,
+    val phone: String? = null,
+    val city: String? = null
 
 )
