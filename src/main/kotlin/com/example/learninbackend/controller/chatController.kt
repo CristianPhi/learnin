@@ -33,4 +33,12 @@ class chatController(
         val history = chatMessageRepository.findChatHistory(user1, user2)
         return ResponseEntity.ok(history)
     }
+
+    @PostMapping("/send")
+    fun sendChatHttp(@RequestBody chatMessage: ChatMessage): ResponseEntity<ChatMessage> {
+        val saved = chatMessageRepository.save(chatMessage)
+        messageTemplate.convertAndSend("/topic/messages/${saved.receiverEmail}", saved)
+        messageTemplate.convertAndSend("/topic/messages/${saved.senderEmail}", saved)
+        return ResponseEntity.ok(saved)
+    }
 }

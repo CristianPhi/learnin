@@ -6,14 +6,13 @@ import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import org.springframework.stereotype.Repository
 
-
 @Repository
 interface ChatHistoryRepository: JpaRepository<ChatMessage, Long> {
     @Query(
         "SELECT i FROM ChatMessage i WHERE " +
-        "(i.senderEmail = :user1 AND i.receiverEmail = :user2) OR " +
-        "(i.senderEmail = :user2 AND i.senderEmail = :user1) " +
-        "ORDER BY i.timestamp ASC"
+                "(LOWER(i.senderEmail) = LOWER(:user1) AND LOWER(i.receiverEmail) = LOWER(:user2)) OR " +
+                "(LOWER(i.senderEmail) = LOWER(:user2) AND LOWER(i.receiverEmail) = LOWER(:user1)) " +
+                "ORDER BY i.timestamp ASC"
     )
     fun findChatHistory(
         @Param("user1") user1: String,

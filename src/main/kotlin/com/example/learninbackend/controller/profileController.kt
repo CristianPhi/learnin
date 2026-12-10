@@ -35,20 +35,24 @@ class ProfileController(
     fun get(@RequestHeader("Authorization", required = false) auth: String?) =
         currentUser.from(auth).toResponse()
 
+    private fun String?.safeTrim(): String? =
+        if (this == null) null else (this as java.lang.String).trim()
+
     @PutMapping
     fun update(
         @RequestHeader("Authorization", required = false) auth: String?,
         @RequestBody r: ProfileRequest
     ): ProfileResponse {
         val user = currentUser.from(auth)
-        if (r.username.isBlank())
+        val cleanUsername = r.username.safeTrim() ?: ""
+        if (cleanUsername == "")
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Nama tidak boleh kosong")
         return users.save(
             user.copy(
-                username = r.username.trim(),
-                bio = r.bio?.trim(),
-                phone = r.phone?.trim(),
-                city = r.city?.trim()
+                username = cleanUsername,
+                bio = r.bio?.safeTrim(),
+                phone = r.phone?.safeTrim(),
+                city = r.city?.safeTrim()
             )
         ).toResponse()
     }

@@ -23,7 +23,6 @@ data class User(
 
     @Column(nullable = false)
     val role: String = "PARENT",
-
     val bio: String? = null,
     val phone: String? = null,
     val city: String? = null
